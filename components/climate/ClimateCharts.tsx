@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { niceTicks, SECTORS, SPEED_CLASSES, speedClassLabel, type WindRose } from "@/lib/climate";
 import { formatNumber } from "@/lib/geo";
 
-export type Line = {
+type Line = {
   name: string;
   tone: "max" | "mean" | "min" | "rain" | "humidity" | "wind" | "vector";
   values: (number | null)[];

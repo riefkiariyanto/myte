@@ -343,6 +343,7 @@ Bagian ini hanya diperlukan untuk mengubah isi dari skrip atau aplikasi lain. AP
 | `PATCH` | `/api/content` | Mengubah sebagian isi | Ya |
 | `GET` | `/api/photo/{id}` | Menampilkan satu foto | Tidak |
 | `POST` | `/api/photo` | Menambah foto | Ya |
+| `GET` | `/api/climate?lat=..&lng=..` | Rata-rata iklim 1 km di satu titik, dipakai menu Climate | Tidak |
 
 Token dikirim sebagai header `Authorization: Bearer <ADMIN_TOKEN>`.
 
@@ -419,7 +420,7 @@ Bentuknya selalu `{ "error": "penjelasan" }`.
 | `404` | Foto tidak ditemukan |
 | `413` | Foto lebih dari 4 MB |
 | `415` | File bukan JPG, PNG, atau WebP |
-| `503` | `ADMIN_TOKEN` belum diatur |
+| `503` | `ADMIN_TOKEN` belum diatur, atau sumber data iklim sedang tidak tersedia |
 
 ## 8. Memasang di server publik
 
@@ -429,10 +430,36 @@ Bentuknya selalu `{ "error": "penjelasan" }`.
 
    ```bash
    npm run build
-   npm start
+   npm start -- -H 127.0.0.1
    ```
 
-4. Pasang HTTPS di depannya. Tanpa HTTPS, login admin tidak berfungsi.
+   `-H 127.0.0.1` membuat web hanya bisa dibuka lewat server HTTPS di langkah berikutnya.
+
+4. Pasang HTTPS di depannya. Tanpa HTTPS, login admin tidak berfungsi. Cara termudah adalah [Caddy](https://caddyserver.com), yang mengurus sertifikatnya sendiri. Isi `Caddyfile`:
+
+   ```
+   domain-anda.com {
+       reverse_proxy 127.0.0.1:3000
+   }
+   ```
+
+5. Buat web menyala sendiri setelah server restart atau program berhenti. Di Linux, simpan ini sebagai `/etc/systemd/system/portofolio.service`, lalu sesuaikan pengguna dan foldernya:
+
+   ```ini
+   [Unit]
+   After=network.target
+
+   [Service]
+   User=web
+   WorkingDirectory=/srv/mapsgis
+   ExecStart=/usr/bin/npm start -- -H 127.0.0.1
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   Aktifkan dengan `sudo systemctl enable --now portofolio`.
 
 Pakai VPS atau server yang menyimpan file secara permanen. Vercel belum didukung, karena file yang ditulis di sana tidak bertahan.
 
@@ -444,7 +471,7 @@ npm install
 npm run build
 ```
 
-Lalu jalankan ulang `npm start`. Folder `data/` dan `.env.local` tidak terpengaruh.
+Lalu jalankan ulang web, misalnya `sudo systemctl restart portofolio`. Folder `data/` dan `.env.local` tidak terpengaruh.
 
 ### Sebelum dipublikasikan
 
@@ -452,6 +479,11 @@ Lalu jalankan ulang `npm start`. Folder `data/` dan `.env.local` tidak terpengar
 - [ ] Link LinkedIn sudah menuju profil yang benar.
 - [ ] `ADMIN_PASSWORD` di server berbeda dari yang dipakai di laptop.
 - [ ] Alamat web sudah memakai `https://`.
+- [ ] Folder `data/` dan `.env.local` sudah dicadangkan.
+
+### Batas layanan peta
+
+Open Maps memakai server publik gratis. Nominatim (pencarian daerah), Valhalla (rute dan isochrone), dan petak peta OpenStreetMap hanya untuk pemakaian wajar, tanpa jaminan selalu tersedia. Citra satelit Esri juga punya syarat pemakaian sendiri. Untuk portofolio biasa ini cukup. Jika pengunjungnya ramai, ganti ke layanan berbayar atau server sendiri di `lib/basemaps.ts`, `lib/regions.ts`, dan `lib/valhalla.ts`.
 
 ## 9. Cadangan dan pemulihan
 
@@ -483,19 +515,28 @@ Git hanya menyimpan kode. Dua hal ini harus dicadangkan sendiri:
 | Letak | Isi |
 |---|---|
 | `app/page.tsx` | Halaman utama |
-| `app/globals.css` | Tampilan halaman utama |
+| `app/error.tsx`, `app/not-found.tsx` | Halaman saat terjadi kesalahan, dan saat alamat tidak ditemukan |
+| `app/globals.css` | Gaya halaman utama |
+| `styles/` | Gaya Open Maps: umum, Forest, Climate, dan layar kecil |
 | `app/admin/` | Halaman dashboard dan login |
-| `app/api/` | API isi web dan foto |
+| `app/api/` | API isi web, foto, dan iklim |
 | `components/portfolio-items.tsx` | Tampilan kartu, proyek, dan riwayat; dipakai halaman utama dan pratinjau |
 | `components/admin/` | Formulir tiap menu dashboard |
-| `components/map-sidebar/` | Panel Ukur, Rute, Buffer, dan Isochrone |
+| `components/ProjectMap.tsx` | Peta bagian 04 |
+| `components/OpenMapModal.tsx`, `components/map-sidebar/` | Open Maps, menunya, dan alat Measure, Directions, Buffer, Isochrone |
+| `components/forest/` | Menu Forest, filter daerah, dan analisis hutan |
+| `components/climate/` | Menu Climate dan grafiknya |
 | `components/ui/` | Tumpukan foto dan teks berjalan |
 | `lib/content.ts` | Bentuk isi web dan pemeriksaan batasnya |
 | `lib/default-content.ts` | Teks bawaan |
 | `lib/content-store.ts` | Menyimpan, membaca, dan cache |
 | `lib/storage.ts` | Tempat penyimpanan file |
 | `lib/auth.ts`, `lib/api.ts` | Login dan penjaga API |
-| `lib/valhalla.ts`, `lib/basemaps.ts`, `lib/forest.ts`, `lib/regions.ts`, `lib/climate.ts` | Layanan peta |
+| `lib/basemaps.ts`, `lib/regions.ts`, `lib/valhalla.ts` | Peta dasar, pencarian daerah, serta rute dan isochrone |
+| `lib/forest*.ts` | Lapisan hutan dan perhitungan luasnya |
+| `lib/climate.ts`, `lib/climate-normals.ts` | Perhitungan iklim, dan pembacaan data 1 km di server |
+| `lib/geo.ts`, `lib/kmz.ts` | Jarak, luas, dan pembuatan berkas KMZ |
+| `lib/*.test.ts` | Tes, dijalankan dengan `npm test` |
 
 ### Menambah bagian baru ke dashboard
 
@@ -522,5 +563,6 @@ Browser hanya boleh menghubungi alamat yang terdaftar di `contentSecurityPolicy`
 | "Terlalu banyak percobaan" | Tunggu satu menit |
 | "Sesi berakhir" saat menyimpan | Salin teks yang belum disimpan, muat ulang halaman, lalu masuk lagi |
 | Login di server selalu kembali ke halaman masuk | Pasang HTTPS |
+| "This page could not be loaded" atau galat 500 | Biasanya `data/content.json` rusak karena diedit manual. Kembalikan dari cadangan |
 | Peta kosong | Periksa internet. Untuk layanan baru, periksa `next.config.ts` |
 | Isochrone gagal | Server publiknya sedang sibuk. Coba lagi sebentar lagi |

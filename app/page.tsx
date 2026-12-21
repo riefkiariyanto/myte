@@ -24,9 +24,9 @@ export default async function Home() {
 
         <section className="intro-strip" aria-label="Areas of work"><ScrollTextMarquee items={strip} /></section>
 
-        <section className="section about-section" id="about">
+        <section className="section" id="about">
           <div className="section-label">01 / ABOUT</div>
-          <div className="section-content about-grid">
+          <div className="about-grid">
             <h2>Engineering perspective.<br /><em>Spatial intelligence.</em></h2>
             <div>
               <p className="large-copy">I work at the intersection of water resources engineering, geospatial technology, and environmental assessment.</p>
@@ -42,7 +42,7 @@ export default async function Home() {
           <div className="expertise-grid">{expertise.map((item, index) => <ExpertiseCard key={index} item={item} index={index} />)}</div>
         </section>
 
-        <section className="section projects-section" id="projects">
+        <section className="section" id="projects">
           <div className="section-label">03 / SELECTED PROJECTS</div>
           <div className="section-heading"><h2>Selected <em>work</em></h2><p>A snapshot of project experience and technical contributions.</p></div>
           <div className="project-list">{projects.map((project, index) => <ProjectCard key={index} project={project} index={index} />)}</div>
@@ -67,15 +67,17 @@ export default async function Home() {
         </section>
 
         <section className="section contact-section" id="contact">
-          <div className="section-label">Open Maps</div>
+          <div className="section-label">06 / CONTACT</div>
           <div className="contact-content"><p className="eyebrow">HAVE A PROJECT IN MIND?</p><h2>Let&apos;s make a <em>real impact.</em></h2><p>For professional opportunities, project collaboration, or technical discussions, feel free to get in touch.</p><ContactLinks email={email} socials={socials} /></div>
         </section>
       </main>
-<footer>
-  <a className="brand" href="#home">AF<span>.</span></a>
-  <span>© 2026 Alfian Firdaus. Built with purpose.</span>
-  <Link href="/admin" prefetch={false}>Admin</Link>
-  <a href="#home">Back to top ↑</a>
-</footer>    </>
+
+      <footer>
+        <a className="brand" href="#home">AF<span>.</span></a>
+        <span>© 2026 Alfian Firdaus. Built with purpose.</span>
+        <Link href="/admin" prefetch={false}>Admin</Link>
+        <a href="#home">Back to top ↑</a>
+      </footer>
+    </>
   );
 }

@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
       headers: [
         { key: "Content-Security-Policy", value: contentSecurityPolicy },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        // Browser hanya mematuhinya lewat HTTPS, jadi tidak mengganggu localhost.
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        // Asal alamat tetap dikirim, karena diwajibkan OpenStreetMap.
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
   ],
